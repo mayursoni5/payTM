@@ -1,4 +1,5 @@
 const express = require("express");
+const getUserRoute = require("./userRoutes/getUser");
 const signupRoute = require("./userRoutes/signup");
 const signInRoute = require("./userRoutes/signin");
 const updateInfoRoute = require("./userRoutes/updateInfo");
@@ -16,6 +17,7 @@ router.get("/", (req, res) => {
   );
 });
 
+router.use("/get-user", getUserRoute);
 router.use("/signup", signupRoute);
 router.use("/signin", signInRoute);
 router.use("/updateinfo", updateInfoRoute);

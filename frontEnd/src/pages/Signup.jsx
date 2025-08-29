@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BottomWarning } from "../components/BottomWarning";
 import { Button } from "../components/Button";
 import { Heading } from "../components/Heading";
 import { InputBox } from "../components/InputBox";
 import { SubHeading } from "../components/SubHeading";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { signup, reset } from "../redux/slices/authSlice";
 
 export const Signup = () => {
   const [firstName, setFirstName] = useState("");
@@ -13,6 +14,34 @@ export const Signup = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const { isLoading, isError, isSuccess, message } = useSelector(
+    (state) => state.auth
+  );
+
+  useEffect(() => {
+    // If signup is successful, navigate to dashboard
+    if (isSuccess) {
+      navigate("/dashboard");
+    }
+
+    // Reset the auth state on unmount
+    return () => {
+      dispatch(reset());
+    };
+  }, [isSuccess, navigate, dispatch]);
+
+  const handleSignup = async () => {
+    const userData = {
+      email,
+      firstName,
+      lastName,
+      password,
+    };
+
+    dispatch(signup(userData));
+  };
 
   return (
     <div className="bg-slate-300 h-screen flex justify-center">
@@ -20,6 +49,9 @@ export const Signup = () => {
         <div className="rounded-lg bg-white w-80 text-center p-2 h-max px-4">
           <Heading label={"Sign up"} />
           <SubHeading label={"Enter your infromation to create an account"} />
+
+          {isError && <div className="text-red-500 mb-4">{message}</div>}
+
           <InputBox
             onChange={(e) => {
               setFirstName(e.target.value);
@@ -50,20 +82,9 @@ export const Signup = () => {
           />
           <div className="pt-4">
             <Button
-              onClick={async () => {
-                const response = await axios.post(
-                  `${import.meta.env.VITE_REACT_API_URL}/user/signup`,
-                  {
-                    email,
-                    firstName,
-                    lastName,
-                    password,
-                  }
-                );
-                localStorage.setItem("token", response.data.token);
-                navigate("/dashboard");
-              }}
-              label={"Sign up"}
+              onClick={handleSignup}
+              label={isLoading ? "Signing up..." : "Sign up"}
+              disabled={isLoading}
             />
           </div>
           <BottomWarning

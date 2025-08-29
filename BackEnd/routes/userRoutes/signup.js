@@ -9,66 +9,67 @@ const router = express.Router();
 const signupSchema = zod.object({
   firstName: zod.string(),
   lastName: zod.string(),
-  email: zod.string(),
-  password: zod.string(),
+  email: zod.string().email("Invalid email format"),
+  password: zod.string().min(6, "Password must be at least 6 characters"),
 });
 
 router.post("/", async (req, res) => {
-  // first way to get data
-  //   const firstName = req.body.firstName;
-  //   const lastName = req.body.lastName;
-  //   const email = req.body.email;
-  //   const password = req.body.password;
-
-  //   scond way
-  //   const { firstName, lastName, email, password } = req.body;
-
-  //thrid way
   const body = req.body;
 
-  const { success } = signupSchema.safeParse(body);
+  // Validate input
+  const { success, error } = signupSchema.safeParse(body);
   if (!success) {
-    return res.json({
-      msg: "Wrong Input!!",
+    return res.status(400).json({
+      message: error?.issues?.[0]?.message || "Invalid input data",
     });
   }
 
-  const existingUser = await User.findOne({ email: body.email });
+  try {
+    const existingUser = await User.findOne({ email: body.email });
 
-  if (existingUser) {
-    return res.status(400).json({ message: "Email is already registered!!" });
+    if (existingUser) {
+      return res.status(400).json({ message: "Email is already registered!" });
+    }
+
+    // Create user
+    const dbUser = await User.create({
+      firstName: body.firstName,
+      lastName: body.lastName,
+      email: body.email,
+      password: body.password,
+    });
+
+    // Generate JWT token
+    const token = jwt.sign(
+      {
+        userId: dbUser._id,
+      },
+      JWT_SECRET
+    );
+
+    // Create account with random balance
+    const userId = dbUser._id;
+    await Account.create({
+      userId,
+      balance: (1 + Math.random() * 10000).toFixed(2),
+    });
+
+    // Return user info along with token to match Redux expectations
+    res.status(201).json({
+      message: "User created successfully",
+      token: token,
+      user: {
+        _id: dbUser._id,
+        firstName: dbUser.firstName,
+        lastName: dbUser.lastName,
+        email: dbUser.email,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Server error while creating user",
+    });
   }
-
-  //first way of creating user
-  // const user = await User.create(body)
-
-  const dbUser = await User.create({
-    firstName: body.firstName,
-    lastName: body.lastName,
-    email: body.email,
-    password: body.password,
-  });
-  const token = jwt.sign(
-    {
-      userId: dbUser._id,
-    },
-    JWT_SECRET
-  );
-
-  //   console.log(`User named || ${body.firstName} || Created Successfully`);
-
-  //Creating account in db
-  const userId = dbUser._id;
-
-  await Account.create({
-    userId,
-    balance: (1 + Math.random() * 10000).toFixed(2),
-  });
-
-  res.json({
-    msg: "User Created Successfully",
-    token: token,
-  });
 });
 
 module.exports = router;

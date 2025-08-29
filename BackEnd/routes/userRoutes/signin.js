@@ -3,7 +3,6 @@ const jwt = require("jsonwebtoken");
 const zod = require("zod");
 const { User } = require("../../db/db");
 const JWT_SECRET = require("../../config");
-const { authMiddleware } = require("../../middleware/auth");
 
 const router = express.Router();
 
@@ -44,9 +43,15 @@ router.post("/", async (req, res) => {
     JWT_SECRET
   );
 
-  res.status(200).json({
+  res.json({
+    token: token,
     msg: "Signin Successfully",
-    token,
+    user: {
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      _id: user._id,
+    },
   });
 });
 
